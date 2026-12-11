@@ -90,6 +90,7 @@ describe('API des cibles', () => {
       statut: 'correspond',
       origine: 'csv',
       date: expect.any(String),
+      regle: { type: 'intervalle', min: 500000, max: 2000000 },
     });
     expect(parCle.effectif).toMatchObject({ valeur: null, statut: 'inconnu', origine: null });
   });

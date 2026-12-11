@@ -1,5 +1,17 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { CritereDto } from '../notation/reponses.dto.js';
+import type { Regle } from '../notation/types.js';
+
+export class CritereCibleDto extends CritereDto {
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: true,
+    nullable: true,
+    description: 'Règle appliquée lors du calcul',
+    example: { type: 'intervalle', min: 5, max: 30 },
+  })
+  regle: Regle | null;
+}
 
 export class CibleDto {
   @ApiProperty({ example: '444444444' })
@@ -33,16 +45,14 @@ export class CibleDto {
 
   @ApiProperty({ type: Date, nullable: true })
   calculeLe: Date | null;
-}
 
-export class CibleDetailDto extends CibleDto {
-  @ApiProperty({ type: [CritereDto] })
-  criteres: CritereDto[];
+  @ApiProperty({ type: [CritereCibleDto] })
+  criteres: CritereCibleDto[];
 }
 
 const ETATS_REGISTRE = ['trouve', 'absent', 'panne', 'non_sollicite'] as const;
 
-export class CibleEnrichieDto extends CibleDetailDto {
+export class CibleEnrichieDto extends CibleDto {
   @ApiProperty({
     enum: ETATS_REGISTRE,
     description: '`non_sollicite` : aucune donnée à compléter, le registre n’a pas été appelé',

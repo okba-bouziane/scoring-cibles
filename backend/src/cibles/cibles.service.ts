@@ -82,7 +82,7 @@ export class CiblesService implements OnApplicationBootstrap {
   async detailler(siren: string, entite: string) {
     const cible = await this.trouver(siren, entite);
     const calcul = (await this.calculs.derniers([siren])).get(siren);
-    return { ...resumerCible(cible, calcul), criteres: calcul?.criteres ?? [] };
+    return resumerCible(cible, calcul);
   }
 
   async recalculer(siren: string, entite: string) {
@@ -198,6 +198,11 @@ function resumerCible({ siren, nom, entite }: Cible, calcul?: Calcul) {
     resume: resumer({ score, completude, criteres }),
     calculId: calcul?.id ?? null,
     calculeLe: calcul?.creeLe ?? null,
+    // La règle vient des paramètres du calcul : elle explique le statut même si la grille a changé.
+    criteres: criteres.map((critere) => ({
+      ...critere,
+      regle: calcul?.parametres.find((p) => p.cle === critere.cle)?.regle ?? null,
+    })),
   };
 }
 

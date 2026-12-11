@@ -27,7 +27,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { EntiteCourante } from '../acces/jeton.guard.js';
 import { CalculDto, RejeuDto } from '../notation/reponses.dto.js';
 import { CiblesService } from './cibles.service.js';
-import { BilanImportDto, CibleDetailDto, CibleDto, CibleEnrichieDto } from './reponses.dto.js';
+import { BilanImportDto, CibleDto, CibleEnrichieDto } from './reponses.dto.js';
 
 const TAILLE_MAX = 5 * 1024 * 1024;
 
@@ -80,7 +80,7 @@ export class CiblesController {
   }
 
   @ApiOperation({ summary: 'Détailler une cible, critère par critère' })
-  @ApiOkResponse({ type: CibleDetailDto })
+  @ApiOkResponse({ type: CibleDto })
   @AccesCible()
   @Get(':siren')
   detailler(@Param('siren') siren: string, @EntiteCourante() entite: string) {
@@ -88,7 +88,7 @@ export class CiblesController {
   }
 
   @ApiOperation({ summary: 'Recalculer une cible avec les paramètres en vigueur' })
-  @ApiOkResponse({ type: CibleDetailDto })
+  @ApiOkResponse({ type: CibleDto })
   @AccesCible()
   @Post(':siren/recalcul')
   @HttpCode(200)
