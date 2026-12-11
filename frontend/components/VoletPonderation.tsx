@@ -1,111 +1,124 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
 import type { Api, ChampNote, Parametre } from '@/lib/api';
-import { decrireRegle, partsDesPoids } from '@/lib/format';
+import { decrireRegle, partsDesPoids, pourcentage } from '@/lib/format';
+import { useLangue } from './Langue';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from './ui/sheet';
+import { Skeleton } from './ui/skeleton';
 
 interface Props {
+  ouvert: boolean;
   api: Api;
   fermer: () => void;
-  /** Appelé quand des poids ont changé : les scores affichés ne sont plus à jour. */
+  /** Appelé quand des poids ont changé. */
   modifie: () => void;
 }
 
-export function VoletPonderation({ api, fermer, modifie }: Props) {
-  const dialogue = useRef<HTMLDialogElement>(null);
+export function VoletPonderation({ ouvert, api, fermer, modifie }: Props) {
+  const { t, langue } = useLangue();
   const [parametres, setParametres] = useState<Parametre[] | null>(null);
   const [saisie, setSaisie] = useState<Partial<Record<ChampNote, string>>>({});
-  const [etat, setEtat] = useState<{ texte: string; ton: 'info' | 'alerte' } | null>(null);
   const [enregistrement, setEnregistrement] = useState(false);
 
   useEffect(() => {
-    dialogue.current?.showModal();
+    if (!ouvert) return;
+    setParametres(null);
     api
       .parametres()
       .then((liste) => {
         setParametres(liste);
         setSaisie(Object.fromEntries(liste.map((p) => [p.cle, String(p.poids)])));
       })
-      .catch((e: Error) => setEtat({ texte: e.message, ton: 'alerte' }));
-  }, [api]);
+      .catch((e: Error) => toast.error(e.message));
+  }, [api, ouvert]);
 
-  const apercu = (parametres ?? []).map((p) => ({ poids: Number(saisie[p.cle]) || 0 }));
-  const parts = partsDesPoids(apercu);
+  const parts = partsDesPoids(
+    (parametres ?? []).map((p) => ({ poids: Number(saisie[p.cle]) || 0 })),
+  );
 
   async function enregistrer(e: FormEvent) {
     e.preventDefault();
     if (!parametres) return;
     const changes = parametres.filter((p) => Number(saisie[p.cle]) !== p.poids);
-    if (changes.length === 0) return setEtat({ texte: 'Aucun poids modifié.', ton: 'info' });
+    if (changes.length === 0) return void toast.info(t.aucunPoidsModifie);
 
     setEnregistrement(true);
-    setEtat(null);
     try {
       const misAJour = await Promise.all(
         changes.map((p) => api.modifierPoids(p.cle, Number(saisie[p.cle]))),
       );
       setParametres(parametres.map((p) => misAJour.find((m) => m.cle === p.cle) ?? p));
-      setEtat({ texte: 'Pondération enregistrée.', ton: 'info' });
+      toast.success(t.ponderationEnregistree);
       modifie();
     } catch (err) {
-      setEtat({ texte: err instanceof Error ? err.message : String(err), ton: 'alerte' });
+      toast.error(err instanceof Error ? err.message : String(err));
     } finally {
       setEnregistrement(false);
     }
   }
 
   return (
-    <dialog ref={dialogue} className="volet" aria-labelledby="ponderation-titre" onClose={fermer}>
-      <form className="volet-contenu" onSubmit={enregistrer}>
-        <header className="volet-entete">
-          <div>
-            <h2 id="ponderation-titre">Pondération</h2>
-            <p className="siren">
-              Commune à tout le groupe. Les scores changent au prochain recalcul.
-            </p>
-          </div>
-          <button type="button" className="bouton-fermer" onClick={() => dialogue.current?.close()}>
-            Fermer
-          </button>
-        </header>
+    <Sheet open={ouvert} onOpenChange={(o) => !o && fermer()}>
+      <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-md">
+        <form onSubmit={enregistrer} className="flex h-full flex-col">
+          <SheetHeader className="border-b pb-4">
+            <SheetTitle className="text-lg">{t.ponderation}</SheetTitle>
+            <SheetDescription>{t.ponderationDescription}</SheetDescription>
+          </SheetHeader>
 
-        {parametres === null && !etat && <p>Chargement…</p>}
-        <ul className="poids">
-          {parametres?.map((p, i) => (
-            <li key={p.cle}>
-              <label htmlFor={`poids-${p.cle}`}>
-                <span className="poids-libelle">{p.libelle}</span>
-                <span className="poids-regle">{decrireRegle(p.cle, p.regle)}</span>
-              </label>
-              <input
-                id={`poids-${p.cle}`}
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={1000}
-                step="any"
-                required
-                value={saisie[p.cle] ?? ''}
-                onChange={(e) => setSaisie({ ...saisie, [p.cle]: e.target.value })}
-              />
-              <span className="poids-part">{Math.round(parts[i] ?? 0)} %</span>
-            </li>
-          ))}
-        </ul>
+          <ul className="flex flex-col divide-y px-4">
+            {parametres === null &&
+              Array.from({ length: 5 }, (_, i) => (
+                <li key={i} className="py-3">
+                  <Skeleton className="h-10" />
+                </li>
+              ))}
+            {parametres?.map((p, i) => (
+              <li key={p.cle} className="grid grid-cols-[1fr_5.5rem_3rem] items-center gap-3 py-3">
+                <Label htmlFor={`poids-${p.cle}`} className="flex flex-col items-start gap-0.5">
+                  <span>{t.criteres[p.cle]}</span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    {decrireRegle(p.cle, p.regle, langue)}
+                  </span>
+                </Label>
+                <Input
+                  id={`poids-${p.cle}`}
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={1000}
+                  step="any"
+                  required
+                  className="text-right"
+                  value={saisie[p.cle] ?? ''}
+                  onChange={(e) => setSaisie({ ...saisie, [p.cle]: e.target.value })}
+                />
+                <span className="text-right text-xs text-muted-foreground">
+                  {pourcentage(parts[i] ?? 0)}
+                </span>
+              </li>
+            ))}
+          </ul>
 
-        <div className="volet-actions">
-          <button
-            type="submit"
-            className="bouton bouton-principal"
-            disabled={!parametres || enregistrement}
-          >
-            {enregistrement ? 'Enregistrement…' : 'Enregistrer la pondération'}
-          </button>
-        </div>
-        <p role="status" className={etat ? `bandeau bandeau-${etat.ton}` : 'visuellement-cache'}>
-          {etat?.texte}
-        </p>
-      </form>
-    </dialog>
+          <SheetFooter className="mt-auto border-t">
+            <Button type="submit" disabled={!parametres || enregistrement}>
+              {enregistrement ? t.enregistrement : t.enregistrer}
+            </Button>
+          </SheetFooter>
+        </form>
+      </SheetContent>
+    </Sheet>
   );
 }

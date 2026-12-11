@@ -1,26 +1,34 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import type { Api, Cible, EtatRegistre } from '@/lib/api';
+import { useState } from 'react';
+import { DatabaseIcon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
+import { toast } from 'sonner';
+import type { Api, Cible } from '@/lib/api';
 import {
   decrireOrigine,
   decrireRegle,
+  formaterDate,
   formaterValeur,
-  LIBELLES_STATUT,
   partsDesPoids,
+  pourcentage,
 } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { useLangue } from './Langue';
 import { Score } from './Score';
-
-const MESSAGES_REGISTRE: Record<EtatRegistre, string> = {
-  trouve: 'Données complétées depuis le registre.',
-  absent: 'Le registre ne connaît pas cette entreprise. Les critères restent inconnus.',
-  panne:
-    'Le registre ne répond pas. Les critères concernés sont marqués indisponibles ; réessayez plus tard.',
-  non_sollicite: 'Aucune donnée à compléter : le registre n’a pas été consulté.',
-};
+import { BadgeStatut, BORDURE_STATUT } from './Statut';
+import { Alert, AlertDescription, AlertTitle } from './ui/alert';
+import { Button } from './ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from './ui/sheet';
 
 interface Props {
-  cible: Cible;
+  cible: Cible | undefined;
   api: Api;
   fermer: () => void;
   /** Appelé après une action qui a recalculé la cible. */
@@ -28,148 +36,132 @@ interface Props {
 }
 
 export function VoletCible({ cible, api, fermer, actualiser }: Props) {
-  const dialogue = useRef<HTMLDialogElement>(null);
+  const { t, langue } = useLangue();
   const [enCours, setEnCours] = useState<'enrichir' | 'recalculer' | null>(null);
-  const [message, setMessage] = useState<{ texte: string; ton: 'info' | 'alerte' } | null>(null);
 
-  useEffect(() => {
-    if (!dialogue.current?.open) dialogue.current?.showModal();
-  }, []);
-
-  useEffect(() => setMessage(null), [cible.siren]);
-
-  const aCompleter = cible.criteres.some(
-    (c) => (c.cle === 'effectif' || c.cle === 'resultat_net') && c.valeur === null,
-  );
-  const parts = partsDesPoids(cible.criteres);
-
-  async function agir(action: 'enrichir' | 'recalculer') {
+  async function agir(siren: string, action: 'enrichir' | 'recalculer') {
     setEnCours(action);
-    setMessage(null);
     try {
       if (action === 'enrichir') {
-        const { registre } = await api.enrichir(cible.siren);
-        setMessage({
-          texte: MESSAGES_REGISTRE[registre],
-          ton: registre === 'panne' ? 'alerte' : 'info',
-        });
+        const { registre } = await api.enrichir(siren);
+        if (registre === 'panne') toast.warning(t.registre.panne);
+        else toast.success(t.registre[registre]);
       } else {
-        await api.recalculer(cible.siren);
-        setMessage({ texte: 'Score recalculé avec la pondération en vigueur.', ton: 'info' });
+        await api.recalculer(siren);
+        toast.success(t.recalcule);
       }
       await actualiser();
     } catch (e) {
-      setMessage({ texte: e instanceof Error ? e.message : String(e), ton: 'alerte' });
+      toast.error(e instanceof Error ? e.message : String(e));
     } finally {
       setEnCours(null);
     }
   }
 
+  const aCompleter = cible?.criteres.some(
+    (c) => (c.cle === 'effectif' || c.cle === 'resultat_net') && c.valeur === null,
+  );
+  const parts = partsDesPoids(cible?.criteres ?? []);
+
   return (
-    <dialog
-      ref={dialogue}
-      className="volet"
-      aria-labelledby="volet-titre"
-      onClose={fermer}
-      onClick={(e) => e.target === dialogue.current && dialogue.current.close()}
-    >
-      <div className="volet-contenu">
-        <header className="volet-entete">
-          <div>
-            <h2 id="volet-titre">{cible.nom}</h2>
-            <p className="siren">
-              SIREN {cible.siren} – entité {cible.entite}
-            </p>
-          </div>
-          <button type="button" className="bouton-fermer" onClick={() => dialogue.current?.close()}>
-            Fermer
-          </button>
-        </header>
+    <Sheet open={cible !== undefined} onOpenChange={(ouvert) => !ouvert && fermer()}>
+      <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-lg">
+        {cible && (
+          <>
+            <SheetHeader className="border-b pb-4">
+              <SheetTitle className="text-lg">{cible.nom}</SheetTitle>
+              <SheetDescription>
+                SIREN {cible.siren} · {t.entiteDe(cible.entite)}
+              </SheetDescription>
+            </SheetHeader>
 
-        <Score cible={cible} grand />
-        {cible.perime && (
-          <p className="bandeau bandeau-alerte">
-            Score calculé avec une ancienne pondération. Recalculez pour appliquer la grille
-            actuelle.
-          </p>
-        )}
-        {cible.incomplet && (
-          <p className="bandeau bandeau-alerte">
-            Score incomplet : le registre était en panne lors de la dernière consultation.
-          </p>
-        )}
+            <div className="flex flex-col gap-4 p-4">
+              <Score cible={cible} grand />
+              {cible.perime && (
+                <Alert>
+                  <RefreshCwIcon aria-hidden />
+                  <AlertTitle>{t.perimesTitre}</AlertTitle>
+                  <AlertDescription>{t.perimeCible}</AlertDescription>
+                </Alert>
+              )}
+              {cible.incomplet && (
+                <Alert className="border-indisponible/40 bg-indisponible-fond text-amber-900">
+                  <TriangleAlertIcon aria-hidden />
+                  <AlertTitle>{t.incompletTitre}</AlertTitle>
+                  <AlertDescription className="text-amber-900/90">{t.incomplet}</AlertDescription>
+                </Alert>
+              )}
 
-        <ol className="criteres">
-          {cible.criteres.map((critere, i) => (
-            <li key={critere.cle} className={`critere statut-${critere.statut}`}>
-              <div className="critere-tete">
-                <h3>{critere.libelle}</h3>
-                <span className={`badge statut-${critere.statut}`}>
-                  {LIBELLES_STATUT[critere.statut]}
-                </span>
+              <ul className="flex flex-col gap-3">
+                {cible.criteres.map((critere, i) => (
+                  <li
+                    key={critere.cle}
+                    className={cn(
+                      'rounded-r-lg border border-l-4 bg-card p-3',
+                      BORDURE_STATUT[critere.statut],
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-medium">{t.criteres[critere.cle]}</h3>
+                      <BadgeStatut statut={critere.statut} />
+                    </div>
+                    <p
+                      className={cn(
+                        'mt-1 mb-2',
+                        critere.valeur === null
+                          ? 'text-sm text-muted-foreground italic'
+                          : 'text-lg font-semibold',
+                      )}
+                    >
+                      {formaterValeur(critere.cle, critere.valeur, langue) ||
+                        (critere.statut === 'indisponible' ? t.nonObtenue : t.nonRenseignee)}
+                    </p>
+                    <dl className="grid grid-cols-[5.5rem_1fr] gap-y-0.5 text-xs">
+                      <dt className="text-muted-foreground">{t.attendu}</dt>
+                      <dd>
+                        {critere.regle ? decrireRegle(critere.cle, critere.regle, langue) : '–'}
+                      </dd>
+                      <dt className="text-muted-foreground">{t.poids}</dt>
+                      <dd>
+                        {critere.poids} ({t.partGrille(pourcentage(parts[i] ?? 0))})
+                      </dd>
+                      <dt className="text-muted-foreground">{t.origine}</dt>
+                      <dd>{decrireOrigine(critere, langue)}</dd>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <SheetFooter className="mt-auto border-t">
+              <div className="flex flex-wrap gap-2">
+                {aCompleter && (
+                  <Button disabled={enCours !== null} onClick={() => agir(cible.siren, 'enrichir')}>
+                    <DatabaseIcon aria-hidden />
+                    {enCours === 'enrichir' ? t.consultation : t.completer}
+                  </Button>
+                )}
+                <Button
+                  variant="outline"
+                  disabled={enCours !== null}
+                  onClick={() => agir(cible.siren, 'recalculer')}
+                >
+                  <RefreshCwIcon
+                    aria-hidden
+                    className={cn(enCours === 'recalculer' && 'animate-spin')}
+                  />
+                  {t.recalculer}
+                </Button>
               </div>
-              <p className="critere-valeur">
-                {formaterValeur(critere.cle, critere.valeur) ||
-                  (critere.statut === 'indisponible' ? 'Non obtenue' : 'Non renseignée')}
-              </p>
-              <dl className="critere-details">
-                <div>
-                  <dt>Attendu</dt>
-                  <dd>{critere.regle ? decrireRegle(critere.cle, critere.regle) : '–'}</dd>
-                </div>
-                <div>
-                  <dt>Poids</dt>
-                  <dd>
-                    {critere.poids} ({Math.round(parts[i] ?? 0)} % de la grille)
-                  </dd>
-                </div>
-                <div>
-                  <dt>Origine</dt>
-                  <dd>{decrireOrigine(critere)}</dd>
-                </div>
-              </dl>
-            </li>
-          ))}
-        </ol>
-
-        <div className="volet-actions">
-          {aCompleter && (
-            <button
-              type="button"
-              className="bouton bouton-principal"
-              disabled={enCours !== null}
-              onClick={() => agir('enrichir')}
-            >
-              {enCours === 'enrichir'
-                ? 'Consultation du registre…'
-                : 'Compléter depuis le registre'}
-            </button>
-          )}
-          <button
-            type="button"
-            className="bouton"
-            disabled={enCours !== null}
-            onClick={() => agir('recalculer')}
-          >
-            {enCours === 'recalculer' ? 'Recalcul…' : 'Recalculer'}
-          </button>
-        </div>
-        <p
-          role="status"
-          className={message ? `bandeau bandeau-${message.ton}` : 'visuellement-cache'}
-        >
-          {message?.texte}
-        </p>
-        {cible.calculeLe && (
-          <p className="pied">
-            Calcul n° {cible.calculId} du{' '}
-            {new Date(cible.calculeLe).toLocaleString('fr-FR', {
-              dateStyle: 'long',
-              timeStyle: 'short',
-            })}
-          </p>
+              {cible.calculId !== null && cible.calculeLe && (
+                <p className="text-xs text-muted-foreground">
+                  {t.calcul(cible.calculId, formaterDate(cible.calculeLe, langue, true))}
+                </p>
+              )}
+            </SheetFooter>
+          </>
         )}
-      </div>
-    </dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

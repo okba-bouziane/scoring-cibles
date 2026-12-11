@@ -8,7 +8,7 @@ Note des entreprises candidates au rachat selon des critères pondérés, en dis
 docker compose up --build
 ```
 
-L'application s'ouvre sur http://localhost:3000. Le sélecteur en haut à droite change d'utilisateur (Horus ou Strong).
+L'application s'ouvre sur http://localhost:3000. Les sélecteurs en haut à droite changent d'utilisateur (Horus ou Strong) et de langue (français ou anglais).
 
 L'API répond sur http://localhost:3001/api et sa documentation Swagger sur http://localhost:3001/api/docs. Au premier démarrage, les tables sont créées et `backend/data/cibles.csv` est importé et noté.
 
@@ -78,3 +78,5 @@ npm test
 - **Le frontend appelle l'API à travers une route Next.js** (`frontend/app/api/[...chemin]/route.ts`). Le navigateur ne parle qu'à une seule origine, sans CORS, et l'adresse du backend se règle au lancement.
 - **Le profil des critères** montre chaque critère sous forme de segment, large comme son poids et coloré selon son statut. Inconnu et indisponible ont aussi un motif, pour ne pas dépendre de la seule couleur.
 - **Un score calculé avec une ancienne grille est signalé** (`perime`), y compris à l'autre entité, puisque la grille est commune.
+- **L'interface utilise shadcn/ui** (Radix et Tailwind CSS). Les composants sont copiés dans `frontend/components/ui`, ce qui permet de les adapter sans dépendre d'une bibliothèque fermée.
+- **Le français et l'anglais** sont gérés par un simple dictionnaire typé (`frontend/lib/i18n.ts`) : TypeScript refuse une traduction manquante, et un test vérifie que les deux langues ont les mêmes clés. Les messages d'erreur renvoyés par l'API restent en français.
