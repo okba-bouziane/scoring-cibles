@@ -1,5 +1,7 @@
 # Scoring de cibles d'acquisition
 
+**Français** · [English](README.en.md)
+
 Note des entreprises candidates au rachat selon des critères pondérés, en distinguant une donnée **inconnue** d'une donnée qui **ne correspond pas**. Toutes les données sont fictives.
 
 ## Lancer le projet
@@ -49,7 +51,6 @@ docker compose down -v
 ```
 
 La base est vidée ; au prochain lancement, le CSV est de nouveau importé.
-
 
 ## Organisation du code
 
