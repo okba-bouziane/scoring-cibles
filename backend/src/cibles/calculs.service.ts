@@ -17,13 +17,7 @@ export class CalculsService {
     cibles: Cible[],
     manager: EntityManager = this.calculs.manager,
   ): Promise<Calcul[]> {
-    const enVigueur = await manager.find(ParametreNotation, { order: { ordre: 'ASC' } });
-    const parametres = enVigueur.map(({ cle, libelle, poids, regle }): Parametre => ({
-      cle,
-      libelle,
-      poids,
-      regle,
-    }));
+    const parametres = await this.parametresEnVigueur(manager);
     const calculs = cibles.map((cible) => {
       const entrees = versEntrees(cible);
       return manager.create(Calcul, {
@@ -34,6 +28,12 @@ export class CalculsService {
       });
     });
     return manager.save(calculs, { chunk: 500 });
+  }
+
+  /** La grille telle qu'elle est enregistrée dans chaque calcul. */
+  async parametresEnVigueur(manager: EntityManager = this.calculs.manager): Promise<Parametre[]> {
+    const enVigueur = await manager.find(ParametreNotation, { order: { ordre: 'ASC' } });
+    return enVigueur.map(({ cle, libelle, poids, regle }) => ({ cle, libelle, poids, regle }));
   }
 
   /** Dernier calcul de chaque cible, indexé par siren. */

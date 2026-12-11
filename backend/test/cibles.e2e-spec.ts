@@ -119,6 +119,17 @@ describe('API des cibles', () => {
     expect(body.rejoue).toMatchObject({ score: avant.score, completude: avant.completude });
   });
 
+  it('signale aux deux entités les scores calculés avec une ancienne grille', async () => {
+    await horus().patch('/api/parametres/naf').send({ poids: 60 }).expect(200);
+    const perimes = async (api: ReturnType<typeof horus>) =>
+      (await api.get('/api/cibles')).body.map((c: { perime: boolean }) => c.perime);
+
+    expect(await perimes(strong())).toEqual([true, true]);
+    await horus().post('/api/cibles/recalcul').expect(200);
+    expect(await perimes(horus())).toEqual([false, false, false]);
+    expect(await perimes(strong())).toEqual([true, true]);
+  });
+
   it('applique un nouveau poids au recalcul et conserve le calcul précédent', async () => {
     await strong().patch('/api/parametres/naf').send({ poids: 60 }).expect(200);
     const { body } = await strong().post('/api/cibles/222222222/recalcul').expect(200);

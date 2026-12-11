@@ -7,11 +7,17 @@ import {
   type OnApplicationBootstrap,
 } from '@nestjs/common';
 import { readFile } from 'node:fs/promises';
+import { isDeepStrictEqual } from 'node:util';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import type { Calcul } from '../notation/calcul.entity.js';
 import { estIncomplet, resumer } from '../notation/moteur.js';
-import { CHAMPS_NOTES, CHAMPS_REGISTRE, type CritereNote } from '../notation/types.js';
+import {
+  CHAMPS_NOTES,
+  CHAMPS_REGISTRE,
+  type CritereNote,
+  type Parametre,
+} from '../notation/types.js';
 import { RegistreClient } from '../registre/registre.client.js';
 import { CalculsService } from './calculs.service.js';
 import { Cible } from './cible.entity.js';
@@ -76,13 +82,16 @@ export class CiblesService implements OnApplicationBootstrap {
   async lister(entite: string) {
     const cibles = await this.cibles.findBy({ entite });
     const calculs = await this.calculs.derniers(cibles.map((c) => c.siren));
-    return cibles.map((cible) => resumerCible(cible, calculs.get(cible.siren))).sort(parScore);
+    const grille = await this.calculs.parametresEnVigueur();
+    return cibles
+      .map((cible) => resumerCible(cible, grille, calculs.get(cible.siren)))
+      .sort(parScore);
   }
 
   async detailler(siren: string, entite: string) {
     const cible = await this.trouver(siren, entite);
     const calcul = (await this.calculs.derniers([siren])).get(siren);
-    return resumerCible(cible, calcul);
+    return resumerCible(cible, await this.calculs.parametresEnVigueur(), calcul);
   }
 
   async recalculer(siren: string, entite: string) {
@@ -184,7 +193,7 @@ function appliquerCsv(cible: Cible, ligne: LigneCible, date: string): void {
   cible.indisponibles = cible.indisponibles.filter((champ) => cible[champ] === null);
 }
 
-function resumerCible({ siren, nom, entite }: Cible, calcul?: Calcul) {
+function resumerCible({ siren, nom, entite }: Cible, grille: Parametre[], calcul?: Calcul) {
   const score = calcul?.score ?? null;
   const completude = calcul?.completude ?? 0;
   const criteres: CritereNote[] = calcul?.criteres ?? [];
@@ -198,6 +207,7 @@ function resumerCible({ siren, nom, entite }: Cible, calcul?: Calcul) {
     resume: resumer({ score, completude, criteres }),
     calculId: calcul?.id ?? null,
     calculeLe: calcul?.creeLe ?? null,
+    perime: calcul !== undefined && !isDeepStrictEqual(calcul.parametres, grille),
     // La règle vient des paramètres du calcul : elle explique le statut même si la grille a changé.
     criteres: criteres.map((critere) => ({
       ...critere,

@@ -46,6 +46,12 @@ export class CibleDto {
   @ApiProperty({ type: Date, nullable: true })
   calculeLe: Date | null;
 
+  @ApiProperty({
+    description:
+      'Vrai si la grille a changé depuis ce calcul : un recalcul donnerait un autre score',
+  })
+  perime: boolean;
+
   @ApiProperty({ type: [CritereCibleDto] })
   criteres: CritereCibleDto[];
 }
