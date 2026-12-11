@@ -8,7 +8,14 @@ Note des entreprises candidates au rachat selon des critères pondérés, en dis
 docker compose up --build
 ```
 
-L'API répond sur http://localhost:3001/api. Au premier démarrage, les tables sont créées et `backend/data/cibles.csv` est importé et noté.
+L'API répond sur http://localhost:3001/api et sa documentation Swagger sur http://localhost:3001/api/docs. Au premier démarrage, les tables sont créées et `backend/data/cibles.csv` est importé et noté.
+
+Toutes les routes demandent un jeton fixe, qui détermine l'entité de l'utilisateur :
+
+| Utilisateur | En-tête |
+| --- | --- |
+| Horus | `Authorization: Bearer jeton-horus` |
+| Strong | `Authorization: Bearer jeton-strong` |
 
 | Méthode | Route | Rôle |
 | --- | --- | --- |
@@ -17,10 +24,21 @@ L'API répond sur http://localhost:3001/api. Au premier démarrage, les tables s
 | POST | `/api/cibles/import` | Importer un CSV (champ `fichier`) |
 | POST | `/api/cibles/recalcul` | Recalculer toutes les cibles |
 | POST | `/api/cibles/:siren/recalcul` | Recalculer une cible |
+| POST | `/api/cibles/:siren/enrichissement` | Compléter les données vides depuis le registre |
 | GET | `/api/cibles/:siren/calculs` | Historique des calculs |
 | POST | `/api/cibles/:siren/calculs/:id/rejeu` | Rejouer un ancien calcul |
 | GET | `/api/parametres` | Poids et règles en vigueur |
 | PATCH | `/api/parametres/:cle` | Modifier un poids ou une règle |
+
+### Simuler une panne du registre
+
+```bash
+# Panne totale, puis retour à la normale
+curl -X PUT "http://localhost:3002/panne?taux=1"
+curl -X PUT "http://localhost:3002/panne?taux=0"
+```
+
+Une valeur intermédiaire rend la panne aléatoire : `0.3` fait échouer environ 30 % des requêtes. Pour fixer ce taux dès le démarrage : `TAUX_PANNE=0.3 docker compose up --build`. Arrêter le service (`docker compose stop registre`) produit le même résultat.
 
 ## Tests
 
@@ -32,6 +50,9 @@ cd backend
 npm ci
 npm test
 npm run test:e2e
+
+cd ../registre
+npm test
 ```
 
 ## Choix
@@ -42,3 +63,9 @@ npm run test:e2e
 - **Les scores sont stockés sans arrondi** et arrondis seulement à l'affichage.
 - **Modifier un poids ne recalcule rien automatiquement.** Les scores affichés restent ceux du dernier calcul, jusqu'à un recalcul explicite.
 - **Un import est accepté en entier ou refusé en entier**, avec la liste des erreurs par ligne.
+- **L'entité vient du jeton, jamais de la requête.** Toute route qui vise une cible passe par le même contrôle : 403 si elle appartient à une autre entité, 404 si elle n'existe pas.
+- **Un import n'accepte que les lignes de l'entité de l'utilisateur.** Les autres sont ignorées et comptées dans la réponse, car le fichier fourni mélange les deux entités.
+- **La grille de notation est commune au groupe.** L'énoncé ne cloisonne que les cibles. Un poids modifié par Horus s'applique donc aussi à Strong, au prochain recalcul de ses cibles.
+- **Une panne du registre est un résultat, pas une erreur.** Délai dépassé (2 s), connexion refusée, erreur HTTP ou réponse invalide : l'API répond normalement et marque les critères concernés indisponibles. Ils le restent jusqu'au prochain enrichissement réussi.
+- **« Entreprise absente du registre » n'est pas une panne.** Le critère reste alors inconnu.
+- **Un nouvel import n'efface pas une valeur du registre** si la cellule du CSV est vide. Si elle est remplie, le CSV l'emporte.

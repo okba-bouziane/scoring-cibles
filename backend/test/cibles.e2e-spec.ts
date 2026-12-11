@@ -153,4 +153,16 @@ describe('API des cibles', () => {
     const alpha = (await horus().get('/api/cibles/111111111')).body;
     await horus().post(`/api/cibles/444444444/calculs/${alpha.calculId}/rejeu`).expect(404);
   });
+
+  it('publie la documentation OpenAPI des opérations demandées', async () => {
+    const { body } = await request(app.getHttpServer()).get('/api/docs-json').expect(200);
+    expect(Object.keys(body.paths)).toEqual(
+      expect.arrayContaining([
+        '/api/cibles',
+        '/api/cibles/{siren}/enrichissement',
+        '/api/cibles/{siren}/recalcul',
+        '/api/parametres/{cle}',
+      ]),
+    );
+  });
 });
