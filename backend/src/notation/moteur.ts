@@ -1,4 +1,12 @@
-import type { CritereNote, Entree, Entrees, Parametre, Regle, ResultatNotation, Statut } from './types.js';
+import type {
+  CritereNote,
+  Entree,
+  Entrees,
+  Parametre,
+  Regle,
+  ResultatNotation,
+  Statut,
+} from './types.js';
 
 const normaliser = (texte: string) => texte.trim().toLocaleLowerCase('fr');
 
@@ -44,7 +52,10 @@ export function noter(entrees: Entrees, parametres: Parametre[]): ResultatNotati
   };
 }
 
-export function resumer({ score, completude }: Pick<ResultatNotation, 'score' | 'completude'>): string {
+export function resumer({
+  score,
+  completude,
+}: Pick<ResultatNotation, 'score' | 'completude'>): string {
   if (score === null) return 'Score non calculable : aucun critère connu';
   return `${Math.round(score)} % calculé sur ${Math.round(completude)} % des critères`;
 }

@@ -17,13 +17,36 @@ function entrees(valeurs: Partial<Record<ChampNote, number | string>>): Entrees 
 }
 
 const statut = (champ: ChampNote, valeur?: number | string) =>
-  noter(entrees({ [champ]: valeur }), PARAMETRES_INITIAUX).criteres.find((c) => c.cle === champ)?.statut;
+  noter(entrees({ [champ]: valeur }), PARAMETRES_INITIAUX).criteres.find((c) => c.cle === champ)
+    ?.statut;
 
 describe('noter', () => {
   it.each([
-    ['Alpha', { chiffre_affaires: 1_200_000, effectif: 12, naf: '6201Z', region: 'Grand Est', resultat_net: 85_000 }, 100, 100],
+    [
+      'Alpha',
+      {
+        chiffre_affaires: 1_200_000,
+        effectif: 12,
+        naf: '6201Z',
+        region: 'Grand Est',
+        resultat_net: 85_000,
+      },
+      100,
+      100,
+    ],
     ['Beta', { effectif: 8, naf: '7022Z', region: 'Grand Est' }, 3500 / 60, 60],
-    ['Gamma', { chiffre_affaires: 3_500_000, effectif: 45, naf: '6311Z', region: 'Île-de-France', resultat_net: -20_000 }, 25, 100],
+    [
+      'Gamma',
+      {
+        chiffre_affaires: 3_500_000,
+        effectif: 45,
+        naf: '6311Z',
+        region: 'Île-de-France',
+        resultat_net: -20_000,
+      },
+      25,
+      100,
+    ],
     ['Delta', { chiffre_affaires: 800_000, naf: '6202A', region: 'Grand Est' }, 100, 70],
     ['Epsilon', { naf: '6312Z', region: 'Hauts-de-France' }, 62.5, 40],
   ])('note %s comme attendu', (_nom, valeurs, score, completude) => {
@@ -40,7 +63,7 @@ describe('noter', () => {
     expect(resumer(resultat)).toBe('Score non calculable : aucun critère connu');
   });
 
-  it('distingue un score de 0 (rien ne correspond) d\'un score absent', () => {
+  it("distingue un score de 0 (rien ne correspond) d'un score absent", () => {
     const resultat = noter(entrees({ naf: '7022Z' }), PARAMETRES_INITIAUX);
     expect(resultat.score).toBe(0);
     expect(resultat.completude).toBe(25);
@@ -84,6 +107,8 @@ describe('noter', () => {
 
 describe('resumer', () => {
   it('affiche toujours le score avec sa complétude', () => {
-    expect(resumer({ score: 3500 / 60, completude: 60 })).toBe('58 % calculé sur 60 % des critères');
+    expect(resumer({ score: 3500 / 60, completude: 60 })).toBe(
+      '58 % calculé sur 60 % des critères',
+    );
   });
 });
