@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -32,18 +33,29 @@ export class CiblesService implements OnApplicationBootstrap {
     this.logger.log(`${importees} cibles importées depuis ${chemin}`);
   }
 
-  /** Importe tout le fichier ou rien : une ligne invalide annule l'ensemble. */
-  async importer(contenu: Buffer) {
-    const lignes = this.lire(contenu);
+  /**
+   * Importe toutes les lignes retenues ou aucune : une ligne invalide annule l'ensemble.
+   * Avec une entité, les lignes des autres entités sont ignorées et comptées.
+   */
+  async importer(contenu: Buffer, entite?: string) {
+    const toutes = this.lire(contenu);
+    const lignes = entite === undefined ? toutes : toutes.filter((l) => l.entite === entite);
 
     return this.cibles.manager.transaction(async (manager) => {
-      const sirens = lignes.map((l) => l.siren);
-      const connues = await manager.findBy(Cible, { siren: In(sirens) });
+      const connues = await manager.find(Cible, {
+        where: { siren: In(lignes.map((l) => l.siren)) },
+        lock: { mode: 'pessimistic_write' },
+      });
       const parSiren = new Map(connues.map((c) => [c.siren, c]));
       const provenance: Provenance = { origine: 'csv', date: new Date().toISOString() };
 
       const cibles = lignes.map((ligne) => {
-        const cible = Object.assign(parSiren.get(ligne.siren) ?? new Cible(), ligne);
+        const connue = parSiren.get(ligne.siren);
+        // Sans ce contrôle, un import suffirait pour s'approprier la cible d'une autre entité.
+        if (connue && connue.entite !== ligne.entite) {
+          throw new ForbiddenException(`La cible ${ligne.siren} appartient à une autre entité`);
+        }
+        const cible = Object.assign(connue ?? new Cible(), ligne);
         cible.provenances = Object.fromEntries(
           CHAMPS_NOTES.filter((champ) => ligne[champ] !== null).map((champ) => [champ, provenance]),
         );
@@ -56,45 +68,50 @@ export class CiblesService implements OnApplicationBootstrap {
         importees: cibles.length,
         creees: cibles.length - connues.length,
         mises_a_jour: connues.length,
+        ignorees: toutes.length - lignes.length,
       };
     });
   }
 
-  async lister() {
-    const cibles = await this.cibles.find();
+  async lister(entite: string) {
+    const cibles = await this.cibles.findBy({ entite });
     const calculs = await this.calculs.derniers(cibles.map((c) => c.siren));
     return cibles.map((cible) => resumerCible(cible, calculs.get(cible.siren))).sort(parScore);
   }
 
-  async detailler(siren: string) {
-    const cible = await this.trouver(siren);
+  async detailler(siren: string, entite: string) {
+    const cible = await this.trouver(siren, entite);
     const calcul = (await this.calculs.derniers([siren])).get(siren);
     return { ...resumerCible(cible, calcul), criteres: calcul?.criteres ?? [] };
   }
 
-  async recalculer(siren: string) {
-    await this.calculs.calculer([await this.trouver(siren)]);
-    return this.detailler(siren);
+  async recalculer(siren: string, entite: string) {
+    await this.calculs.calculer([await this.trouver(siren, entite)]);
+    return this.detailler(siren, entite);
   }
 
-  async recalculerTout() {
-    await this.calculs.calculer(await this.cibles.find());
-    return this.lister();
+  async recalculerTout(entite: string) {
+    await this.calculs.calculer(await this.cibles.findBy({ entite }));
+    return this.lister(entite);
   }
 
-  async historique(siren: string) {
-    await this.trouver(siren);
+  async historique(siren: string, entite: string) {
+    await this.trouver(siren, entite);
     return this.calculs.historique(siren);
   }
 
-  async rejouer(siren: string, calculId: number) {
-    await this.trouver(siren);
+  async rejouer(siren: string, calculId: number, entite: string) {
+    await this.trouver(siren, entite);
     return this.calculs.rejouer(siren, calculId);
   }
 
-  private async trouver(siren: string): Promise<Cible> {
+  /** Point de passage obligé pour accéder à une cible : c'est ici que l'entité est contrôlée. */
+  private async trouver(siren: string, entite: string): Promise<Cible> {
     const cible = await this.cibles.findOneBy({ siren });
     if (!cible) throw new NotFoundException(`Cible ${siren} introuvable`);
+    if (cible.entite !== entite) {
+      throw new ForbiddenException(`La cible ${siren} appartient à une autre entité`);
+    }
     return cible;
   }
 
