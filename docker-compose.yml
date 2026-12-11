@@ -22,11 +22,20 @@ services:
     environment:
       DATABASE_URL: postgres://cibles:cibles@db:5432/cibles
       CSV_INITIAL: data/cibles.csv
+      REGISTRE_URL: http://registre:3002
     ports:
       - '3001:3001'
     depends_on:
       db:
         condition: service_healthy
+
+  registre:
+    build: ./registre
+    environment:
+      # Probabilité de panne de chaque requête, de 0 à 1.
+      TAUX_PANNE: ${TAUX_PANNE:-0}
+    ports:
+      - '3002:3002'
 
 volumes:
   donnees:

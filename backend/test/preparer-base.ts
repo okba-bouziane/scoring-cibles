@@ -6,6 +6,8 @@ export default async function preparerBase() {
     process.env.TEST_DATABASE_URL ?? 'postgres://cibles:cibles@localhost:5433/cibles_test',
   );
   process.env.DATABASE_URL = url.href;
+  // Port fermé : un test qui a besoin du registre démarre le sien.
+  process.env.REGISTRE_URL = 'http://localhost:1';
 
   const nom = url.pathname.slice(1);
   if (!/^\w+_test$/.test(nom))

@@ -25,7 +25,7 @@ function respecteRegle(valeur: number | string, regle: Regle): boolean {
 
 function determinerStatut(entree: Entree, regle: Regle): Statut {
   // Comparaison explicite à null : 0 est une valeur connue.
-  if (entree.valeur === null) return 'inconnu';
+  if (entree.valeur === null) return entree.indisponible ? 'indisponible' : 'inconnu';
   return respecteRegle(entree.valeur, regle) ? 'correspond' : 'ne_correspond_pas';
 }
 
@@ -42,7 +42,7 @@ export function noter(entrees: Entrees, parametres: Parametre[]): ResultatNotati
   });
 
   const total = sommePoids(criteres);
-  const connus = sommePoids(criteres.filter((c) => c.statut !== 'inconnu'));
+  const connus = sommePoids(criteres.filter((c) => c.valeur !== null));
   const correspondants = sommePoids(criteres.filter((c) => c.statut === 'correspond'));
 
   return {
@@ -52,10 +52,14 @@ export function noter(entrees: Entrees, parametres: Parametre[]): ResultatNotati
   };
 }
 
-export function resumer({
-  score,
-  completude,
-}: Pick<ResultatNotation, 'score' | 'completude'>): string {
-  if (score === null) return 'Score non calculable : aucun critère connu';
-  return `${Math.round(score)} % calculé sur ${Math.round(completude)} % des critères`;
+/** Vrai si le score est incomplet à cause d'une panne de la source, et non d'une donnée inconnue. */
+export const estIncomplet = (criteres: CritereNote[]) =>
+  criteres.some((c) => c.statut === 'indisponible');
+
+export function resumer({ score, completude, criteres }: ResultatNotation): string {
+  const base =
+    score === null
+      ? 'Score non calculable : aucun critère connu'
+      : `${Math.round(score)} % calculé sur ${Math.round(completude)} % des critères`;
+  return estIncomplet(criteres) ? `${base} (incomplet : registre indisponible)` : base;
 }

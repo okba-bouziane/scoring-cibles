@@ -48,6 +48,12 @@ export class CiblesController {
     return this.cibles.recalculer(siren, entite);
   }
 
+  @Post(':siren/enrichissement')
+  @HttpCode(200)
+  enrichir(@Param('siren') siren: string, @EntiteCourante() entite: string) {
+    return this.cibles.enrichir(siren, entite);
+  }
+
   @Get(':siren/calculs')
   historique(@Param('siren') siren: string, @EntiteCourante() entite: string) {
     return this.cibles.historique(siren, entite);

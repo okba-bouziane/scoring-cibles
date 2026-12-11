@@ -1,4 +1,4 @@
-import { noter, resumer } from './moteur.js';
+import { estIncomplet, noter, resumer } from './moteur.js';
 import { PARAMETRES_INITIAUX } from './parametres-initiaux.js';
 import { CHAMPS_NOTES, type ChampNote, type Entrees } from './types.js';
 
@@ -98,6 +98,20 @@ describe('noter', () => {
     expect(resultat.completude).toBeCloseTo(9500 / 135, 10);
   });
 
+  it("sépare indisponible et inconnu, sans compter ni l'un ni l'autre", () => {
+    const donnees = entrees({ chiffre_affaires: 800_000, naf: '6202A', region: 'Grand Est' });
+    donnees.effectif.indisponible = true;
+    const resultat = noter(donnees, PARAMETRES_INITIAUX);
+
+    expect(resultat).toMatchObject({ score: 100, completude: 70 });
+    expect(resultat.criteres.find((c) => c.cle === 'effectif')?.statut).toBe('indisponible');
+    expect(resultat.criteres.find((c) => c.cle === 'resultat_net')?.statut).toBe('inconnu');
+    expect(estIncomplet(resultat.criteres)).toBe(true);
+    expect(resumer(resultat)).toBe(
+      '100 % calculé sur 70 % des critères (incomplet : registre indisponible)',
+    );
+  });
+
   it('ne divise pas par zéro quand tous les poids sont nuls', () => {
     const parametres = PARAMETRES_INITIAUX.map((p) => ({ ...p, poids: 0 }));
     const resultat = noter(entrees({ naf: '6201Z' }), parametres);
@@ -107,7 +121,7 @@ describe('noter', () => {
 
 describe('resumer', () => {
   it('affiche toujours le score avec sa complétude', () => {
-    expect(resumer({ score: 3500 / 60, completude: 60 })).toBe(
+    expect(resumer({ score: 3500 / 60, completude: 60, criteres: [] })).toBe(
       '58 % calculé sur 60 % des critères',
     );
   });

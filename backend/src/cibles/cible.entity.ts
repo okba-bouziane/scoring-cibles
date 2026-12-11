@@ -1,5 +1,12 @@
 import { Column, CreateDateColumn, Entity, PrimaryColumn, UpdateDateColumn } from 'typeorm';
-import { CHAMPS_NOTES, type ChampNote, type Entrees, type Provenance } from '../notation/types.js';
+import {
+  CHAMPS_NOTES,
+  type ChampNote,
+  type ChampRegistre,
+  type Entree,
+  type Entrees,
+  type Provenance,
+} from '../notation/types.js';
 
 /** PostgreSQL renvoie les bigint sous forme de texte ; nos montants tiennent dans un number. */
 const montant = {
@@ -37,6 +44,10 @@ export class Cible {
   @Column({ type: 'jsonb', default: {} })
   provenances: Partial<Record<ChampNote, Provenance>>;
 
+  /** Champs restés vides parce que le registre était en panne au dernier enrichissement. */
+  @Column({ type: 'text', array: true, default: [] })
+  indisponibles: ChampRegistre[];
+
   @CreateDateColumn({ name: 'cree_le', type: 'timestamptz' })
   creeLe: Date;
 
@@ -45,14 +56,14 @@ export class Cible {
 }
 
 export function versEntrees(cible: Cible): Entrees {
-  return Object.fromEntries(
-    CHAMPS_NOTES.map((champ) => [
-      champ,
-      {
-        valeur: cible[champ],
-        origine: cible.provenances[champ]?.origine ?? null,
-        date: cible.provenances[champ]?.date ?? null,
-      },
-    ]),
-  ) as Entrees;
+  const versEntree = (champ: ChampNote): Entree => {
+    const valeur = cible[champ];
+    if (valeur !== null) {
+      const { origine, date } = cible.provenances[champ] ?? { origine: null, date: null };
+      return { valeur, origine, date };
+    }
+    const indisponible = (cible.indisponibles as ChampNote[]).includes(champ);
+    return { valeur, origine: null, date: null, ...(indisponible && { indisponible }) };
+  };
+  return Object.fromEntries(CHAMPS_NOTES.map((champ) => [champ, versEntree(champ)])) as Entrees;
 }
