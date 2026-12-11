@@ -2,6 +2,7 @@ import type { Statut } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { Badge } from './ui/badge';
 import { useLangue } from './Langue';
+import { Texte } from './Texte';
 
 /** Fond du segment ou de la pastille : couleur, plus un motif pour inconnu et indisponible. */
 export const FOND_STATUT: Record<Statut, string> = {
@@ -27,7 +28,11 @@ const BADGE_STATUT: Record<Statut, string> = {
 
 export function BadgeStatut({ statut }: { statut: Statut }) {
   const { t } = useLangue();
-  return <Badge className={cn('shrink-0', BADGE_STATUT[statut])}>{t.statuts[statut]}</Badge>;
+  return (
+    <Badge className={cn('shrink-0', BADGE_STATUT[statut])}>
+      <Texte de={(t) => t.statuts[statut]} />
+    </Badge>
+  );
 }
 
 export function LegendeStatuts() {
@@ -40,7 +45,7 @@ export function LegendeStatuts() {
       {(Object.keys(FOND_STATUT) as Statut[]).map((statut) => (
         <li key={statut} className="flex items-center gap-2">
           <span aria-hidden className={cn('h-3 w-5 rounded-sm', FOND_STATUT[statut])} />
-          {t.statuts[statut]}
+          <Texte de={(t) => t.statuts[statut]} />
         </li>
       ))}
     </ul>

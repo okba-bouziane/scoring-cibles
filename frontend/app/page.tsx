@@ -15,6 +15,7 @@ import { VoletCible } from '@/components/VoletCible';
 import { VoletPonderation } from '@/components/VoletPonderation';
 import { creerApi, UTILISATEURS, type Cible } from '@/lib/api';
 import { LANGUES, type Langue } from '@/lib/i18n';
+import { Texte } from '@/components/Texte';
 
 const CLE_UTILISATEUR = 'utilisateur';
 
@@ -74,7 +75,9 @@ export default function Page() {
     <>
       <header className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <h1 className="font-semibold">{t.titre}</h1>
+          <h1 className="font-semibold">
+            <Texte de={(t) => t.titre} />
+          </h1>
           <div className="flex items-center gap-2">
             <ToggleGroup
               type="single"
@@ -122,14 +125,20 @@ export default function Page() {
         {scoresPerimes && (
           <Alert>
             <RefreshCwIcon aria-hidden />
-            <AlertTitle>{t.perimesTitre}</AlertTitle>
-            <AlertDescription>{t.perimes}</AlertDescription>
+            <AlertTitle>
+              <Texte de={(t) => t.perimesTitre} />
+            </AlertTitle>
+            <AlertDescription>
+              <Texte de={(t) => t.perimes} />
+            </AlertDescription>
           </Alert>
         )}
         {erreur && (
           <Alert variant="destructive" role="alert">
             <CircleAlertIcon aria-hidden />
-            <AlertTitle>{t.erreurChargement}</AlertTitle>
+            <AlertTitle>
+              <Texte de={(t) => t.erreurChargement} />
+            </AlertTitle>
             <AlertDescription>{erreur}</AlertDescription>
           </Alert>
         )}
@@ -138,19 +147,21 @@ export default function Page() {
           <CardHeader className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex max-w-2xl flex-col gap-1.5">
               <CardTitle className="text-lg">{utilisateur.entite}</CardTitle>
-              <CardDescription>{t.intro(utilisateur.entite)}</CardDescription>
+              <CardDescription>
+                <Texte de={(t) => t.intro(utilisateur.entite)} />
+              </CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" onClick={() => setPonderationOuverte(true)}>
                 <SlidersHorizontalIcon aria-hidden />
-                {t.modifierPonderation}
+                <Texte de={(t) => t.modifierPonderation} />
               </Button>
               <Button onClick={recalculerTout} disabled={recalculEnCours}>
                 <RefreshCwIcon
                   aria-hidden
                   className={recalculEnCours ? 'animate-spin' : undefined}
                 />
-                {recalculEnCours ? t.recalculEnCours : t.recalculerTout}
+                <Texte de={(t) => (recalculEnCours ? t.recalculEnCours : t.recalculerTout)} />
               </Button>
             </div>
           </CardHeader>
@@ -165,7 +176,7 @@ export default function Page() {
             )}
             {cibles?.length === 0 && (
               <p className="py-10 text-center text-muted-foreground">
-                {t.vide(utilisateur.entite)}
+                <Texte de={(t) => t.vide(utilisateur.entite)} />
               </p>
             )}
             {cibles && cibles.length > 0 && (

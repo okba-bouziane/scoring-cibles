@@ -2,6 +2,7 @@ import type { Cible } from '@/lib/api';
 import { pourcentage } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useLangue } from './Langue';
+import { Texte } from './Texte';
 
 /** Le score n'apparaît jamais sans sa complétude. */
 export function Score({ cible, grand = false }: { cible: Cible; grand?: boolean }) {
@@ -17,7 +18,11 @@ export function Score({ cible, grand = false }: { cible: Cible; grand?: boolean 
         {cible.score === null ? '–' : pourcentage(cible.score)}
       </span>
       <span className={cn('text-muted-foreground', grand ? 'text-sm' : 'text-xs leading-tight')}>
-        {cible.score === null ? t.aucunCritere : t.scoreBase(pourcentage(cible.completude))}
+        <Texte
+          de={(t) =>
+            cible.score === null ? t.aucunCritere : t.scoreBase(pourcentage(cible.completude))
+          }
+        />
       </span>
     </div>
   );

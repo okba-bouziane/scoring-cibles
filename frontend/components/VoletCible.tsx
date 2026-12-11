@@ -26,6 +26,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from './ui/sheet';
+import { Texte } from './Texte';
 
 interface Props {
   cible: Cible | undefined;
@@ -36,7 +37,7 @@ interface Props {
 }
 
 export function VoletCible({ cible, api, fermer, actualiser }: Props) {
-  const { t, langue } = useLangue();
+  const { t } = useLangue();
   const [enCours, setEnCours] = useState<'enrichir' | 'recalculer' | null>(null);
 
   async function agir(siren: string, action: 'enrichir' | 'recalculer') {
@@ -71,7 +72,7 @@ export function VoletCible({ cible, api, fermer, actualiser }: Props) {
             <SheetHeader className="border-b pb-4">
               <SheetTitle className="text-lg">{cible.nom}</SheetTitle>
               <SheetDescription>
-                SIREN {cible.siren} · {t.entiteDe(cible.entite)}
+                SIREN {cible.siren} · <Texte de={(t) => t.entiteDe(cible.entite)} />
               </SheetDescription>
             </SheetHeader>
 
@@ -80,15 +81,23 @@ export function VoletCible({ cible, api, fermer, actualiser }: Props) {
               {cible.perime && (
                 <Alert>
                   <RefreshCwIcon aria-hidden />
-                  <AlertTitle>{t.perimesTitre}</AlertTitle>
-                  <AlertDescription>{t.perimeCible}</AlertDescription>
+                  <AlertTitle>
+                    <Texte de={(t) => t.perimesTitre} />
+                  </AlertTitle>
+                  <AlertDescription>
+                    <Texte de={(t) => t.perimeCible} />
+                  </AlertDescription>
                 </Alert>
               )}
               {cible.incomplet && (
                 <Alert className="border-indisponible/40 bg-indisponible-fond text-amber-900">
                   <TriangleAlertIcon aria-hidden />
-                  <AlertTitle>{t.incompletTitre}</AlertTitle>
-                  <AlertDescription className="text-amber-900/90">{t.incomplet}</AlertDescription>
+                  <AlertTitle>
+                    <Texte de={(t) => t.incompletTitre} />
+                  </AlertTitle>
+                  <AlertDescription className="text-amber-900/90">
+                    <Texte de={(t) => t.incomplet} />
+                  </AlertDescription>
                 </Alert>
               )}
 
@@ -102,7 +111,9 @@ export function VoletCible({ cible, api, fermer, actualiser }: Props) {
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-medium">{t.criteres[critere.cle]}</h3>
+                      <h3 className="text-sm font-medium">
+                        <Texte de={(t) => t.criteres[critere.cle]} />
+                      </h3>
                       <BadgeStatut statut={critere.statut} />
                     </div>
                     <p
@@ -113,20 +124,37 @@ export function VoletCible({ cible, api, fermer, actualiser }: Props) {
                           : 'text-lg font-semibold',
                       )}
                     >
-                      {formaterValeur(critere.cle, critere.valeur, langue) ||
-                        (critere.statut === 'indisponible' ? t.nonObtenue : t.nonRenseignee)}
+                      <Texte
+                        de={(t, l) =>
+                          formaterValeur(critere.cle, critere.valeur, l) ||
+                          (critere.statut === 'indisponible' ? t.nonObtenue : t.nonRenseignee)
+                        }
+                      />
                     </p>
                     <dl className="grid grid-cols-[5.5rem_1fr] gap-y-0.5 text-xs">
-                      <dt className="text-muted-foreground">{t.attendu}</dt>
+                      <dt className="text-muted-foreground">
+                        <Texte de={(t) => t.attendu} />
+                      </dt>
                       <dd>
-                        {critere.regle ? decrireRegle(critere.cle, critere.regle, langue) : '–'}
+                        <Texte
+                          de={(_, l) =>
+                            critere.regle ? decrireRegle(critere.cle, critere.regle, l) : '–'
+                          }
+                        />
                       </dd>
-                      <dt className="text-muted-foreground">{t.poids}</dt>
+                      <dt className="text-muted-foreground">
+                        <Texte de={(t) => t.poids} />
+                      </dt>
                       <dd>
-                        {critere.poids} ({t.partGrille(pourcentage(parts[i] ?? 0))})
+                        {critere.poids} (
+                        <Texte de={(t) => t.partGrille(pourcentage(parts[i] ?? 0))} />)
                       </dd>
-                      <dt className="text-muted-foreground">{t.origine}</dt>
-                      <dd>{decrireOrigine(critere, langue)}</dd>
+                      <dt className="text-muted-foreground">
+                        <Texte de={(t) => t.origine} />
+                      </dt>
+                      <dd>
+                        <Texte de={(_, l) => decrireOrigine(critere, l)} />
+                      </dd>
                     </dl>
                   </li>
                 ))}
@@ -138,7 +166,7 @@ export function VoletCible({ cible, api, fermer, actualiser }: Props) {
                 {aCompleter && (
                   <Button disabled={enCours !== null} onClick={() => agir(cible.siren, 'enrichir')}>
                     <DatabaseIcon aria-hidden />
-                    {enCours === 'enrichir' ? t.consultation : t.completer}
+                    <Texte de={(t) => (enCours === 'enrichir' ? t.consultation : t.completer)} />
                   </Button>
                 )}
                 <Button
@@ -150,12 +178,16 @@ export function VoletCible({ cible, api, fermer, actualiser }: Props) {
                     aria-hidden
                     className={cn(enCours === 'recalculer' && 'animate-spin')}
                   />
-                  {t.recalculer}
+                  <Texte de={(t) => t.recalculer} />
                 </Button>
               </div>
               {cible.calculId !== null && cible.calculeLe && (
                 <p className="text-xs text-muted-foreground">
-                  {t.calcul(cible.calculId, formaterDate(cible.calculeLe, langue, true))}
+                  <Texte
+                    de={(t, l) =>
+                      t.calcul(cible.calculId!, formaterDate(cible.calculeLe!, l, true))
+                    }
+                  />
                 </p>
               )}
             </SheetFooter>

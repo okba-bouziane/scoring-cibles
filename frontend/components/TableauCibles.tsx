@@ -13,6 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from './ui/table';
+import { Texte } from './Texte';
 
 interface Props {
   cibles: Cible[];
@@ -25,14 +26,24 @@ const formaterSiren = (siren: string) => siren.replace(/(\d{3})(?=\d)/g, '$1 ');
 export function TableauCibles({ cibles, selection, ouvrir }: Props) {
   const { t } = useLangue();
   return (
-    <Table>
-      <TableCaption className="sr-only">{t.legendeTableau}</TableCaption>
+    <Table className="md:table-fixed">
+      <TableCaption className="sr-only">
+        <Texte de={(t) => t.legendeTableau} />
+      </TableCaption>
       <TableHeader className="max-md:hidden">
         <TableRow>
-          <TableHead className="w-14 text-right">{t.colonnes.rang}</TableHead>
-          <TableHead>{t.colonnes.entreprise}</TableHead>
-          <TableHead className="w-60">{t.colonnes.score}</TableHead>
-          <TableHead className="w-[38%]">{t.colonnes.profil}</TableHead>
+          <TableHead className="w-14 text-right">
+            <Texte de={(t) => t.colonnes.rang} />
+          </TableHead>
+          <TableHead>
+            <Texte de={(t) => t.colonnes.entreprise} />
+          </TableHead>
+          <TableHead className="w-60">
+            <Texte de={(t) => t.colonnes.score} />
+          </TableHead>
+          <TableHead className="w-[38%]">
+            <Texte de={(t) => t.colonnes.profil} />
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -66,7 +77,7 @@ export function TableauCibles({ cibles, selection, ouvrir }: Props) {
               {cible.incomplet && (
                 <span className="mt-1 flex items-center gap-1 text-xs font-medium text-amber-800">
                   <TriangleAlertIcon className="size-3.5" aria-hidden />
-                  {t.registreIndisponible}
+                  <Texte de={(t) => t.registreIndisponible} />
                 </span>
               )}
             </TableCell>

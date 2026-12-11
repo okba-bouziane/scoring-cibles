@@ -17,6 +17,7 @@ import {
   SheetTitle,
 } from './ui/sheet';
 import { Skeleton } from './ui/skeleton';
+import { Texte } from './Texte';
 
 interface Props {
   ouvert: boolean;
@@ -27,7 +28,7 @@ interface Props {
 }
 
 export function VoletPonderation({ ouvert, api, fermer, modifie }: Props) {
-  const { t, langue } = useLangue();
+  const { t } = useLangue();
   const [parametres, setParametres] = useState<Parametre[] | null>(null);
   const [saisie, setSaisie] = useState<Partial<Record<ChampNote, string>>>({});
   const [enregistrement, setEnregistrement] = useState(false);
@@ -74,8 +75,12 @@ export function VoletPonderation({ ouvert, api, fermer, modifie }: Props) {
       <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-md">
         <form onSubmit={enregistrer} className="flex h-full flex-col">
           <SheetHeader className="border-b pb-4">
-            <SheetTitle className="text-lg">{t.ponderation}</SheetTitle>
-            <SheetDescription>{t.ponderationDescription}</SheetDescription>
+            <SheetTitle className="text-lg">
+              <Texte de={(t) => t.ponderation} />
+            </SheetTitle>
+            <SheetDescription>
+              <Texte de={(t) => t.ponderationDescription} />
+            </SheetDescription>
           </SheetHeader>
 
           <ul className="flex flex-col divide-y px-4">
@@ -88,9 +93,9 @@ export function VoletPonderation({ ouvert, api, fermer, modifie }: Props) {
             {parametres?.map((p, i) => (
               <li key={p.cle} className="grid grid-cols-[1fr_5.5rem_3rem] items-center gap-3 py-3">
                 <Label htmlFor={`poids-${p.cle}`} className="flex flex-col items-start gap-0.5">
-                  <span>{t.criteres[p.cle]}</span>
+                  <Texte de={(t) => t.criteres[p.cle]} />
                   <span className="text-xs font-normal text-muted-foreground">
-                    {decrireRegle(p.cle, p.regle, langue)}
+                    <Texte de={(_, l) => decrireRegle(p.cle, p.regle, l)} />
                   </span>
                 </Label>
                 <Input
@@ -114,7 +119,7 @@ export function VoletPonderation({ ouvert, api, fermer, modifie }: Props) {
 
           <SheetFooter className="mt-auto border-t">
             <Button type="submit" disabled={!parametres || enregistrement}>
-              {enregistrement ? t.enregistrement : t.enregistrer}
+              <Texte de={(t) => (enregistrement ? t.enregistrement : t.enregistrer)} />
             </Button>
           </SheetFooter>
         </form>
