@@ -8,6 +8,8 @@ Note des entreprises candidates au rachat selon des critères pondérés, en dis
 docker compose up --build
 ```
 
+L'application s'ouvre sur http://localhost:3000. Le sélecteur en haut à droite change d'utilisateur (Horus ou Strong).
+
 L'API répond sur http://localhost:3001/api et sa documentation Swagger sur http://localhost:3001/api/docs. Au premier démarrage, les tables sont créées et `backend/data/cibles.csv` est importé et noté.
 
 Toutes les routes demandent un jeton fixe, qui détermine l'entité de l'utilisateur :
@@ -53,6 +55,10 @@ npm run test:e2e
 
 cd ../registre
 npm test
+
+cd ../frontend
+npm ci
+npm test
 ```
 
 ## Choix
@@ -69,3 +75,6 @@ npm test
 - **Une panne du registre est un résultat, pas une erreur.** Délai dépassé (2 s), connexion refusée, erreur HTTP ou réponse invalide : l'API répond normalement et marque les critères concernés indisponibles. Ils le restent jusqu'au prochain enrichissement réussi.
 - **« Entreprise absente du registre » n'est pas une panne.** Le critère reste alors inconnu.
 - **Un nouvel import n'efface pas une valeur du registre** si la cellule du CSV est vide. Si elle est remplie, le CSV l'emporte.
+- **Le frontend appelle l'API à travers une route Next.js** (`frontend/app/api/[...chemin]/route.ts`). Le navigateur ne parle qu'à une seule origine, sans CORS, et l'adresse du backend se règle au lancement.
+- **Le profil des critères** montre chaque critère sous forme de segment, large comme son poids et coloré selon son statut. Inconnu et indisponible ont aussi un motif, pour ne pas dépendre de la seule couleur.
+- **Un score calculé avec une ancienne grille est signalé** (`perime`), y compris à l'autre entité, puisque la grille est commune.
